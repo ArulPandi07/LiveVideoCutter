@@ -1,0 +1,478 @@
+@{
+    ViewData["Title"] = "Live Studio & Cutter";
+    var defaultFolder = ViewBag.DefaultDestinationFolder as string ?? "C:\\Users\\Admin\\Videos\\LiveCuts";
+}
+
+<div class="studio-container single-viewport-layout">
+    <!-- Compact Unified Source & Destination Toolbar (Single Line, High Density) -->
+    <div class="studio-top-toolbar glass-card-compact">
+        <!-- URL Input Group -->
+        <div class="toolbar-section stream-url-section">
+            <div class="toolbar-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>Live Stream URL</span>
+            </div>
+            <div class="toolbar-input-wrap">
+                <input type="text" id="streamUrlInput" class="compact-input" 
+                       placeholder="Paste HLS (.m3u8), DASH (.mpd), YouTube Live, JioHotstar, FanCode or Video URL..." 
+                       value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" />
+                <button type="button" id="btnPasteUrl" class="btn-compact-secondary" title="Paste full URL directly from clipboard">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                    </svg>
+                    <span>Paste</span>
+                </button>
+                <button type="button" id="btnLoadStream" class="btn-compact-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Load & Play</span>
+                </button>
+                <div class="dropdown-presets">
+                    <button type="button" class="btn-compact-preset" id="btnPresets" title="Demo Streams">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+                        <span>Demos</span>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="presets-menu" id="presetsMenu" style="display: none;">
+                        <button type="button" class="preset-item" data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" data-title="Big Buck Bunny Multi-Rate HLS">
+                            <span class="preset-badge hls">HLS</span>
+                            <span class="preset-name">Big Buck Bunny HD Stream</span>
+                        </button>
+                        <button type="button" class="preset-item" data-url="https://www.youtube.com/watch?v=jfKfPfyJRdk" data-title="YouTube 24/7 Live Broadcast">
+                            <span class="preset-badge live">LIVE</span>
+                            <span class="preset-name">YouTube 24/7 Live Stream</span>
+                        </button>
+                        <button type="button" class="preset-item" data-url="https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8" data-title="Sintel Animated Stream (HLS)">
+                            <span class="preset-badge hls">HLS</span>
+                            <span class="preset-name">Sintel High-Bitrate HLS</span>
+                        </button>
+                        <button type="button" class="preset-item" data-url="https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd" data-title="MPEG-DASH Stream">
+                            <span class="preset-badge dash">DASH</span>
+                            <span class="preset-name">MPEG-DASH Multi-Rate Stream</span>
+                        </button>
+                        <button type="button" class="preset-item" data-url="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" data-title="Tears of Steel Direct MP4">
+                            <span class="preset-badge direct">MP4</span>
+                            <span class="preset-name">Tears of Steel 4K/HD Video</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Destination Folder Group -->
+        <div class="toolbar-section dest-folder-section">
+            <div class="toolbar-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Save Folder</span>
+                <span class="folder-mini-status" id="folderStatusBar">
+                    <span class="status-dot green"></span>
+                    <span id="folderSpaceBadge" class="space-badge"></span>
+                </span>
+            </div>
+            <div class="toolbar-input-wrap">
+                <input type="text" id="destFolderInput" class="compact-input" 
+                       placeholder="e.g. C:\Users\Admin\Videos\LiveCuts" 
+                       value="@defaultFolder" />
+                <button type="button" id="btnVerifyFolder" class="btn-compact-secondary" title="Verify folder exists">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Check</span>
+                </button>
+                <button type="button" id="btnOpenFolder" class="btn-compact-icon" title="Open Destination in Windows Explorer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Studio Workspace: Player Div (Left) & Compact Control Panel (Right) -->
+    <div class="workspace-grid single-viewport-grid">
+        <!-- Left: Video Player Div -->
+        <div class="player-wrapper-card">
+            <!-- Active Stream Info Header -->
+            <div class="stream-info-header">
+                <div class="stream-title-group">
+                    <span id="streamLiveBadge" class="live-status-pill live">
+                        <span class="live-dot-pulse"></span>
+                        <span id="liveStatusLabel">LIVE</span>
+                    </span>
+                    <h2 id="streamTitleDisplay" class="stream-active-title">Big Buck Bunny HD Stream (HLS)</h2>
+                </div>
+                <div class="stream-meta-group">
+                    <span id="streamTypeBadge" class="type-badge">HLS</span>
+                    <span id="streamResolutionBadge" class="meta-pill">AUTO</span>
+                </div>
+            </div>
+
+            <!-- Video Player Div Container -->
+            <div class="video-container" id="videoContainer">
+                <!-- Native Video Element for HLS / DASH / MP4 -->
+                <video id="studioVideoPlayer" playsinline preload="auto" crossorigin="anonymous"></video>
+
+                <!-- YouTube Embed Container -->
+                <div id="youtubeEmbedContainer" class="youtube-container" style="display: none;"></div>
+
+                <!-- Video Overlay Loader -->
+                <div id="videoLoaderOverlay" class="video-overlay-loader" style="display: none;">
+                    <div class="loader-spinner"></div>
+                    <span id="loaderMessage" class="loader-text">Loading Stream Manifest...</span>
+                </div>
+
+                <!-- Video Error Overlay -->
+                <div id="videoErrorOverlay" class="video-overlay-error" style="display: none;">
+                    <div class="error-icon-box">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <h4 id="errorTitle">Unable to Load Stream</h4>
+                    <p id="errorDescription">Stream format or CORS could not be decoded directly.</p>
+                    <div class="error-actions">
+                        <button type="button" id="btnRetryProxy" class="btn-error-retry">Retry via Stream Proxy</button>
+                        <button type="button" id="btnDismissError" class="btn-error-dismiss">Dismiss</button>
+                    </div>
+                </div>
+
+                <!-- Big Center Play Button Overlay -->
+                <button type="button" id="btnCenterPlay" class="center-play-overlay">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Custom Pro Video Control Bar -->
+            <div class="video-controls-bar">
+                <!-- Scrubber & Timeline -->
+                <div class="timeline-container">
+                    <div class="timeline-track" id="timelineTrack">
+                        <div class="timeline-buffer" id="timelineBuffer"></div>
+                        <div class="timeline-cut-range" id="timelineCutRange" style="display: none;"></div>
+                        <div class="timeline-progress" id="timelineProgress"></div>
+                        <div class="timeline-in-marker" id="timelineInMarker" style="display: none;" title="Start Mark"></div>
+                        <div class="timeline-out-marker" id="timelineOutMarker" style="display: none;" title="End Mark"></div>
+                        <div class="timeline-handle" id="timelineHandle"></div>
+                        <div class="timeline-tooltip" id="timelineTooltip">00:00:00</div>
+                    </div>
+                </div>
+
+                <!-- Control Buttons Row -->
+                <div class="controls-main-row">
+                    <!-- Left Section: Play/Pause, Navigation Controls (-10s, -5s, -1s, Frame Step, +1s, +5s, +10s) -->
+                    <div class="controls-left-group">
+                        <!-- Play/Pause -->
+                        <button type="button" id="btnPlayPause" class="btn-player-primary" title="Play/Pause (Space)">
+                            <svg id="iconPlay" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            <svg id="iconPause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                                <rect x="6" y="4" width="4" height="16"></rect>
+                                <rect x="14" y="4" width="4" height="16"></rect>
+                            </svg>
+                        </button>
+
+                        <!-- Backward Controls -->
+                        <div class="step-btn-group">
+                            <button type="button" id="btnSeekMinus10" class="btn-step" title="Rewind 10s (Shift+Left)">-10s</button>
+                            <button type="button" id="btnSeekMinus5" class="btn-step" title="Rewind 5s (Left Arrow)">-5s</button>
+                            <button type="button" id="btnSeekMinus1" class="btn-step" title="Rewind 1s (Ctrl+Left)">-1s</button>
+                        </div>
+
+                        <!-- Frame By Frame Navigation -->
+                        <div class="frame-btn-group">
+                            <button type="button" id="btnPrevFrame" class="btn-frame" title="Previous Frame (,)">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                                <span>&lt; Frame</span>
+                            </button>
+                            <button type="button" id="btnNextFrame" class="btn-frame" title="Next Frame (.)">
+                                <span>Frame &gt;</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Forward Controls -->
+                        <div class="step-btn-group">
+                            <button type="button" id="btnSeekPlus1" class="btn-step" title="Forward 1s (Ctrl+Right)">+1s</button>
+                            <button type="button" id="btnSeekPlus5" class="btn-step" title="Forward 5s (Right Arrow)">+5s</button>
+                            <button type="button" id="btnSeekPlus10" class="btn-step" title="Forward 10s (Shift+Right)">+10s</button>
+                        </div>
+
+                        <!-- Go To Live Button -->
+                        <button type="button" id="btnGoLive" class="btn-go-live" title="Jump to Live Edge (L)">
+                            <span class="live-dot-pulse-small"></span>
+                            <span>LIVE</span>
+                        </button>
+                    </div>
+
+                    <!-- Right Section: Timecode, Speed, Audio, Fullscreen -->
+                    <div class="controls-right-group">
+                        <!-- Precise Timecode Display (HH:MM:SS.mmm) -->
+                        <div class="timecode-box">
+                            <span id="currentTimecode" class="current-time">00:00:00.000</span>
+                            <span class="time-sep">/</span>
+                            <span id="durationTimecode" class="total-time">00:00:00.000</span>
+                        </div>
+
+                        <!-- Playback Speed Selector -->
+                        <div class="speed-selector-group">
+                            <button type="button" id="btnSpeed" class="btn-ctrl-compact" title="Playback Speed">
+                                <span id="speedLabel">1.0x</span>
+                            </button>
+                            <div class="speed-menu" id="speedMenu" style="display: none;">
+                                <button type="button" class="speed-opt" data-speed="0.25">0.25x</button>
+                                <button type="button" class="speed-opt" data-speed="0.5">0.5x</button>
+                                <button type="button" class="speed-opt" data-speed="0.75">0.75x</button>
+                                <button type="button" class="speed-opt active" data-speed="1.0">1.0x (Normal)</button>
+                                <button type="button" class="speed-opt" data-speed="1.25">1.25x</button>
+                                <button type="button" class="speed-opt" data-speed="1.5">1.5x</button>
+                                <button type="button" class="speed-opt" data-speed="2.0">2.0x</button>
+                            </div>
+                        </div>
+
+                        <!-- Audio Mute & Volume Slider -->
+                        <div class="volume-container">
+                            <button type="button" id="btnVolume" class="btn-ctrl-icon" title="Mute/Unmute (M)">
+                                <svg id="iconVolumeHigh" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                </svg>
+                                <svg id="iconVolumeMute" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                                </svg>
+                            </button>
+                            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" class="volume-range" />
+                        </div>
+
+                        <!-- Fullscreen Toggle -->
+                        <button type="button" id="btnFullscreen" class="btn-ctrl-icon" title="Toggle Fullscreen (F)">
+                            <svg id="iconEnterFs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                            </svg>
+                            <svg id="iconExitFs" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+                                <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Cutting Studio & Live Capture Panel (Scroll-Free Integrated Sidebar) -->
+        <div class="cutter-panel-card compact-cutter-card">
+            <!-- Studio Tab Switcher (Mark In/Out vs Live Record) -->
+            <div class="panel-tabs">
+                <button type="button" class="tab-btn active" id="tabMarkCut">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="6" cy="6" r="3"></circle>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+                    </svg>
+                    <span>Clip Trimmer (In/Out)</span>
+                </button>
+                <button type="button" class="tab-btn" id="tabLiveRecord">
+                    <span class="live-indicator-dot"></span>
+                    <span>Live Recorder</span>
+                </button>
+            </div>
+
+            <!-- Tab 1: Clip Trimmer (Start Mark & End Mark) -->
+            <div class="tab-content" id="contentMarkCut">
+                <div class="marks-display-grid compact-marks-grid">
+                    <!-- Start Point -->
+                    <div class="mark-box start-box">
+                        <div class="mark-label">
+                            <span class="mark-pill green">IN POINT</span>
+                            <span class="mark-shortcut">[ or I</span>
+                        </div>
+                        <div class="mark-value-row">
+                            <span id="markStartDisplay" class="mark-timecode">--:--:--.---</span>
+                            <button type="button" id="btnSetStart" class="btn-mark btn-mark-start" title="Set start at current frame">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>Set In</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- End Point -->
+                    <div class="mark-box end-box">
+                        <div class="mark-label">
+                            <span class="mark-pill red">OUT POINT</span>
+                            <span class="mark-shortcut">] or O</span>
+                        </div>
+                        <div class="mark-value-row">
+                            <span id="markEndDisplay" class="mark-timecode">--:--:--.---</span>
+                            <button type="button" id="btnSetEnd" class="btn-mark btn-mark-end" title="Set end at current frame">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>Set Out</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selected Cut Duration Banner -->
+                <div class="duration-banner compact-duration-banner" id="cutDurationBanner">
+                    <div class="duration-left">
+                        <span class="duration-label">Cut Length:</span>
+                        <strong id="cutDurationValue" class="duration-val">00:00:00.000 (0s)</strong>
+                    </div>
+                    <div class="duration-actions">
+                        <button type="button" id="btnPreviewCut" class="btn-preview-cut" disabled title="Preview Trimmed Segment">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            <span>Preview</span>
+                        </button>
+                        <button type="button" id="btnClearMarks" class="btn-clear-marks" title="Reset In/Out Marks">
+                            &times; Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Output File Name + Advanced Options in one tidy row -->
+                <div class="compact-form-row">
+                    <div class="form-group-cutter flex-grow-1">
+                        <input type="text" id="customFileNameInput" class="compact-input" placeholder="File name (e.g. Highlight_Goal)" />
+                    </div>
+                    <label class="toggle-control-mini" title="Check for re-encoding or uncheck for instant lossless stream copy">
+                        <input type="checkbox" id="chkAccurateCut" />
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-text-mini">Re-encode</span>
+                    </label>
+                </div>
+
+                <!-- Primary Action: Cut & Save to Destination Folder -->
+                <button type="button" id="btnExecuteCut" class="btn-cut-action" disabled>
+                    <div class="btn-cut-content">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        <span id="btnCutText">Cut & Save to Destination Folder</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Tab 2: Live Stream Recorder -->
+            <div class="tab-content" id="contentLiveRecord" style="display: none;">
+                <div class="live-record-card compact-record-card">
+                    <div class="record-timer-box">
+                        <div class="rec-badge" id="recStatusBadge">
+                            <span class="rec-dot"></span>
+                            <span id="recStatusText">STANDBY</span>
+                        </div>
+                        <div class="rec-timer-display" id="recTimerDisplay">00:00:00</div>
+                        <p class="rec-desc">Captures live stream continuously to disk.</p>
+                    </div>
+
+                    <div class="record-controls-row">
+                        <button type="button" id="btnStartRecord" class="btn-record-start">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="12" r="8"></circle>
+                            </svg>
+                            <span>Start Live Recording</span>
+                        </button>
+                        <button type="button" id="btnStopRecord" class="btn-record-stop" style="display: none;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="6" y="6" width="12" height="12"></rect>
+                            </svg>
+                            <span>Stop & Save Clip</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress / Status Card (Shown while cutting / saving) -->
+            <div id="cutProgressCard" class="cut-progress-box" style="display: none;">
+                <div class="progress-header">
+                    <span id="progressStatusLabel">Processing Video Cut...</span>
+                    <span id="progressPercentLabel" class="progress-pct">Working...</span>
+                </div>
+                <div class="progress-bar-studio">
+                    <div class="progress-fill-studio indeterminate" id="progressFill"></div>
+                </div>
+                <p id="progressDetailText" class="progress-sub">Executing lossless stream extraction with FFmpeg...</p>
+            </div>
+
+            <!-- Saved Cuts & Recent Clips Feed (Compact Scrollable Area that fits right in) -->
+            <div class="saved-cuts-section compact-saved-section">
+                <div class="section-header-compact">
+                    <div class="header-icon-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                        <span>Saved Clips</span>
+                    </div>
+                    <button type="button" id="btnClearHistory" class="btn-link-action">Clear</button>
+                </div>
+
+                <div class="cuts-list-scrollable" id="cutsListContainer">
+                    <div class="empty-cuts-placeholder" id="emptyCutsPlaceholder">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                            <line x1="7" y1="2" x2="7" y2="22"></line>
+                            <line x1="17" y1="2" x2="17" y2="22"></line>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                        </svg>
+                        <p>No clips saved yet. Set in/out marks &amp; click "Cut &amp; Save"!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Clip Preview Modal -->
+<div id="clipPreviewModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card modal-video-preview">
+        <div class="modal-header">
+            <h3 id="previewClipTitle">Preview Saved Clip</h3>
+            <button type="button" class="modal-close-btn" id="closeClipPreviewBtn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <video id="previewVideoElement" controls autoplay style="width: 100%; border-radius: 0.5rem;"></video>
+            <div class="preview-clip-details" id="previewClipDetails"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Clip Preview Modal -->
+<div id="clipPreviewModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card modal-video-preview">
+        <div class="modal-header">
+            <h3 id="previewClipTitle">Preview Saved Clip</h3>
+            <button type="button" class="modal-close-btn" id="closeClipPreviewBtn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <video id="previewVideoElement" controls autoplay style="width: 100%; border-radius: 0.5rem;"></video>
+            <div class="preview-clip-details" id="previewClipDetails"></div>
+        </div>
+    </div>
+</div>
