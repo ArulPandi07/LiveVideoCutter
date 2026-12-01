@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+CapturedVideos/
+.vs/
+*.user
+cookies.txt
+start-public.bat
+generate_pdf.js
+Documentation_Guide.html
+/LiveVideoCutter_Complete_Guide.pdf
