@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Video Cutter Studio - Complete Technical & User Guide</title>
+<style>
+    @page {
+        size: A4;
+        margin: 18mm 16mm 18mm 16mm;
+    }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #1e293b;
+        background: #ffffff;
+        line-height: 1.6;
+        font-size: 11pt;
+        margin: 0;
+        padding: 0;
+    }
+    .header-banner {
+        background: linear-gradient(135deg, #090c15 0%, #1e293b 100%);
+        color: #ffffff;
+        padding: 24px 28px;
+        border-radius: 10px;
+        margin-bottom: 24px;
+        border-left: 6px solid #3b82f6;
+    }
+    .header-banner h1 {
+        margin: 0 0 6px 0;
+        font-size: 22pt;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+    }
+    .header-banner p {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 11pt;
+    }
+    .badge {
+        display: inline-block;
+        background: #3b82f6;
+        color: #ffffff;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 8pt;
+        font-weight: 700;
+        margin-right: 6px;
+        vertical-align: middle;
+    }
+    h2 {
+        font-size: 14pt;
+        font-weight: 700;
+        color: #0f172a;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 6px;
+        margin-top: 24px;
+        margin-bottom: 12px;
+        page-break-after: avoid;
+    }
+    h3 {
+        font-size: 12pt;
+        font-weight: 700;
+        color: #1e293b;
+        margin-top: 16px;
+        margin-bottom: 6px;
+        page-break-after: avoid;
+    }
+    p, li {
+        color: #334155;
+    }
+    ul, ol {
+        margin: 6px 0 12px 20px;
+        padding: 0;
+    }
+    li {
+        margin-bottom: 4px;
+    }
+    .card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 14px 18px;
+        margin-bottom: 14px;
+    }
+    .highlight-box {
+        background: #eff6ff;
+        border-left: 4px solid #3b82f6;
+        padding: 12px 16px;
+        border-radius: 6px;
+        margin: 12px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 16px 0;
+        font-size: 10pt;
+    }
+    th, td {
+        border: 1px solid #cbd5e1;
+        padding: 8px 12px;
+        text-align: left;
+    }
+    th {
+        background: #f1f5f9;
+        color: #0f172a;
+        font-weight: 700;
+    }
+    code {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 2px 5px;
+        border-radius: 4px;
+        font-family: Consolas, Monaco, "Courier New", monospace;
+        font-size: 9.5pt;
+        color: #0f172a;
+    }
+    .kbd {
+        display: inline-block;
+        padding: 2px 6px;
+        font-family: Consolas, monospace;
+        font-size: 8.5pt;
+        color: #1e293b;
+        background-color: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+    }
+    .footer {
+        margin-top: 30px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+        font-size: 8.5pt;
+        color: #94a3b8;
+        display: flex;
+        justify-content: space-between;
+    }
+    .page-break {
+        page-break-before: always;
+    }
+</style>
+</head>
+<body>
+
+<div class="header-banner">
+    <h1>Live Video Cutter Studio</h1>
+    <p><span class="badge">PRO EDITION</span> Enterprise Stream Trimming, Live Recording & Lossless Video Capture</p>
+</div>
+
+<div class="highlight-box">
+    <strong>Public Live Cloud URL:</strong> <a href="https://regional-net-trivia-diamond.trycloudflare.com">https://regional-net-trivia-diamond.trycloudflare.com</a><br>
+    <strong>Default Credentials:</strong> Username: <code>admin</code> &nbsp;|&nbsp; Password: <code>admin@9361</code>
+</div>
+
+<h2>1. Executive Summary & Architecture</h2>
+<p>
+    <strong>Live Video Cutter Studio</strong> is a web application designed to play, trim, and capture high-definition live streams from major broadcasting platforms (including JioHotstar, FanCode, YouTube Live, Twitch, and generic HLS/DASH/MP4 feeds) without proprietary commercial SDKs (e.g., VisioForge).
+</p>
+<p>
+    The platform employs a hybrid architecture: client-side HLS/DASH rendering for latency-free timeline scrubbing coupled with server-side FFmpeg 9.1 processing to extract stream clips without loss of quality.
+</p>
+
+<table>
+    <tr>
+        <th>Layer</th>
+        <th>Technologies Used</th>
+        <th>Key Purpose</th>
+    </tr>
+    <tr>
+        <td><strong>Backend</strong></td>
+        <td>C# / ASP.NET Core 9.0 (.NET 9.0 LTS)</td>
+        <td>High-throughput HTTP APIs, secure session management, stream resolution, and proxy token propagation.</td>
+    </tr>
+    <tr>
+        <td><strong>Core Media Engine</strong></td>
+        <td>FFmpeg 9.1 (Lossless Streamcopy & Re-encode)</td>
+        <td>Frame-accurate demuxing, video slicing (In/Out marks), and live segment stitching directly into local MP4 files.</td>
+    </tr>
+    <tr>
+        <td><strong>Stream Resolver</strong></td>
+        <td>yt-dlp (Python runtime + Node.js JS engine)</td>
+        <td>Extracts raw <code>.m3u8</code> and <code>.mpd</code> playlists from protected web platforms and YouTube live streams.</td>
+    </tr>
+    <tr>
+        <td><strong>Frontend Engine</strong></td>
+        <td>Vanilla JavaScript (ES6+), Hls.js, Dash.js</td>
+        <td>Ultra-fast, dependency-free player with custom scrubber, frame-by-frame navigation, and dynamic aspect scaling.</td>
+    </tr>
+    <tr>
+        <td><strong>Theme & Layout</strong></td>
+        <td>CSS3 Variables, Flexbox/Grid, Glassmorphism</td>
+        <td>Zero-scroll single-viewport layout with instant Dark/Light mode and 6 accent palettes (Cyber Blue, Emerald, Crimson, etc.).</td>
+    </tr>
+</table>
+
+<h2>2. Core Features & Capabilities</h2>
+<ul>
+    <li><strong>Universal Stream Support:</strong> Native playback and recording of HLS (<code>.m3u8</code>), MPEG-DASH (<code>.mpd</code>), Direct MP4/WebM, YouTube Live, JioHotstar, and FanCode.</li>
+    <li><strong>Dual Trimming Modes:</strong>
+        <ul>
+            <li><strong>Clip Trimmer (In / Out Marks):</strong> Set precise Start and End points anywhere on the timeline and generate instant lossless MP4 files.</li>
+            <li><strong>Live Stream Recorder:</strong> Record real-time broadcasts continuously in the background and stop on demand to finalize the video.</li>
+        </ul>
+    </li>
+    <li><strong>Precision Navigation:</strong> Jump backward/forward by <strong>-10s, -5s, -1s, +1s, +5s, +10s</strong>, single-frame step (<code>&lt; Frame</code> and <code>Frame &gt;</code>), and one-click <strong>GO TO LIVE</strong> synchronization.</li>
+    <li><strong>Token & CDN Propagation:</strong> Automatic injection of Google Edge Cache and Akamai CDN security tokens (<code>hdnea</code>, <code>hdnts</code>) and Referer/Origin headers.</li>
+    <li><strong>Zero-Scroll Studio Experience:</strong> Ergonomically designed to fit on any screen without vertical scrolling.</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>3. Step-by-Step User Guide</h2>
+
+<div class="card">
+    <h3>Step 1: Sign In</h3>
+    <p>Navigate to the public HTTPS URL or local port. Enter the administrative credentials:</p>
+    <ul>
+        <li>Username: <code>admin</code></li>
+        <li>Password: <code>admin@9361</code></li>
+    </ul>
+</div>
+
+<div class="card">
+    <h3>Step 2: Load Your Stream</h3>
+    <ol>
+        <li><strong>Standard Streams:</strong> Paste any direct <code>.m3u8</code>, <code>.mpd</code>, YouTube Live URL, or pick from the <strong>Demos</strong> dropdown.</li>
+        <li><strong>Protected Streams (JioHotstar / FanCode):</strong>
+            <ul>
+                <li>Open the broadcast in your browser, press <span class="kbd">F12</span> to open DevTools, and switch to the <strong>Network</strong> tab.</li>
+                <li>Filter by <code>m3u8</code> or <code>master</code>.</li>
+                <li><strong>Right-click</strong> the master playlist row &rarr; <strong>Copy &rarr; Copy URL</strong> (this copies the full token signature).</li>
+                <li>In Live Video Cutter, click the <strong>Paste</strong> button next to the input box.</li>
+                <li>Click <strong>Load & Play</strong>.</li>
+            </ul>
+        </li>
+    </ol>
+</div>
+
+<div class="card">
+    <h3>Step 3: Trim Video Clips (Clip Trimmer)</h3>
+    <ol>
+        <li>Play or scrub the video to your desired start point &rarr; click <strong>Set In</strong> (or press <span class="kbd">[</span> or <span class="kbd">I</span>).</li>
+        <li>Scrub to the end point &rarr; click <strong>Set Out</strong> (or press <span class="kbd">]</span> or <span class="kbd">O</span>).</li>
+        <li>(Optional) Type a custom name in <strong>File Name</strong>.</li>
+        <li>Click <strong>Cut & Save to Destination Folder</strong>. Your video will be extracted losslessly in seconds.</li>
+    </ol>
+</div>
+
+<div class="card">
+    <h3>Step 4: Continuous Live Stream Recording</h3>
+    <ol>
+        <li>Switch to the <strong>Live Recorder</strong> tab in the right-hand panel.</li>
+        <li>Click <strong>Start Live Recording</strong>. The live digital clock will start timing your capture.</li>
+        <li>Click <strong>Stop & Save Clip</strong> when finished. The captured stream is finalized into an MP4 file.</li>
+    </ol>
+</div>
+
+<h2>4. Keyboard Shortcuts Reference</h2>
+<table>
+    <tr><th>Action</th><th>Shortcut</th><th>Action</th><th>Shortcut</th></tr>
+    <tr><td>Play / Pause</td><td><span class="kbd">Space</span></td><td>Jump to Live Edge</td><td><span class="kbd">L</span></td></tr>
+    <tr><td>Seek &plusmn;5s</td><td><span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span></td><td>Seek &plusmn;10s</td><td><span class="kbd">Shift</span> + <span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span></td></tr>
+    <tr><td>Seek &plusmn;1s</td><td><span class="kbd">Ctrl</span> + <span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span></td><td>Frame Step</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td></tr>
+    <tr><td>Set In Point</td><td><span class="kbd">[</span> or <span class="kbd">I</span></td><td>Set Out Point</td><td><span class="kbd">]</span> or <span class="kbd">O</span></td></tr>
+    <tr><td>Toggle Fullscreen</td><td><span class="kbd">F</span></td><td>Mute / Unmute</td><td><span class="kbd">M</span></td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>5. Frequently Asked Questions (FAQ)</h2>
+
+<div class="card">
+    <strong>Q1: Why does lossless streamcopy take only 1-2 seconds?</strong><br>
+    <p>By default, the engine extracts the raw audio and video packets directly from the stream manifest without re-encoding them (<code>-c copy</code>). This eliminates CPU overhead and preserves 100% original stream quality.</p>
+</div>
+
+<div class="card">
+    <strong>Q2: When should I enable the "Re-encode" toggle?</strong><br>
+    <p>Enable "Re-encode" if you need microsecond frame precision (cutting exactly on non-keyframe I-frames), or if the source video has erratic timestamps that cause seeking stutter in older players.</p>
+</div>
+
+<div class="card">
+    <strong>Q3: How are Hotstar and FanCode CDN tokens protected?</strong><br>
+    <p>Both platforms protect video segments with Akamai/Google Edge signed tokens (e.g., <code>hdnea=exp=...~hmac=...</code>). The backend proxy intercepts the master playlist, parses these tokens, and injects them into the HTTP query parameters and Cookie headers for every child segment playlist and <code>.ts</code> video chunk.</p>
+</div>
+
+<div class="card">
+    <strong>Q4: Where are cut clips saved?</strong><br>
+    <p>Videos are saved to your designated folder (default: <code>C:\Users\Admin\Videos\LiveCuts</code>). You can also click <strong>Download</strong> on any saved clip card to download it directly through your browser on any device.</p>
+</div>
+
+<div class="card">
+    <strong>Q5: How do I switch themes and accent colors?</strong><br>
+    <p>Click the <strong>Theme</strong> dropdown in the top header. You can switch between <strong>Dark</strong> and <strong>Light</strong> modes, and select from 6 studio color palettes (Cyber Blue, Emerald Glow, Sunset Crimson, Neon Purple, Golden Amber, Electric Cyan).</p>
+</div>
+
+<div class="footer">
+    <span>Live Video Cutter Studio &copy; 2026</span>
+    <span>Generated for Project Sharing & Distribution</span>
+</div>
+
+</body>
+</html>
