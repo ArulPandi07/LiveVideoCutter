@@ -29,6 +29,9 @@
         recStartTime: null,
         fps: 30, // Default frame rate for frame step calculations
         destinationFolder: '',
+        serverDefaultFolder: '',
+        localDirHandle: null,
+        isRemoteHost: !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname),
         isScrubbing: false,
         watchdogTimer: null,
         hasTriedProxy: false
@@ -57,8 +60,12 @@
         el.btnPresets = document.getElementById('btnPresets');
         el.presetsMenu = document.getElementById('presetsMenu');
         el.destFolderInput = document.getElementById('destFolderInput');
+        el.btnPickLocalFolder = document.getElementById('btnPickLocalFolder');
         el.btnVerifyFolder = document.getElementById('btnVerifyFolder');
         el.btnOpenFolder = document.getElementById('btnOpenFolder');
+        if (el.destFolderInput) {
+            state.serverDefaultFolder = el.destFolderInput.getAttribute('data-server-default') || el.destFolderInput.value.trim();
+        }
         el.folderStatusBar = document.getElementById('folderStatusBar');
         el.folderStatusText = document.getElementById('folderStatusText');
         el.folderSpaceBadge = document.getElementById('folderSpaceBadge');
@@ -801,7 +808,7 @@
             return;
         }
 
-        const destFolder = el.destFolderInput.value.trim();
+        const destFolder = getServerDestinationFolder();
         if (!destFolder) {
             showToast('Please specify a destination folder', 'error');
             el.destFolderInput.focus();
@@ -838,8 +845,8 @@
             el.btnExecuteCut.disabled = false;
 
             if (data.success) {
-                showToast(`Video cut saved successfully: ${data.outputFileName}`, 'success', 5000);
                 loadHistory();
+                await deliverClipToLocalDevice(data.outputFilePath, data.outputFileName);
             } else {
                 showToast(`Cut failed: ${data.errorMessage}`, 'error', 6000);
             }
@@ -853,7 +860,7 @@
     // ---------------- Live Stream Recorder ---------------- //
 
     async function startLiveRecord() {
-        const destFolder = el.destFolderInput.value.trim();
+        const destFolder = getServerDestinationFolder();
         const streamUrl = state.resolvedStreamUrl || state.currentUrl;
 
         if (!streamUrl) {
@@ -916,8 +923,8 @@
             el.recTimerDisplay.textContent = '00:00:00';
 
             if (!data.errorMessage && data.fileSizeBytes > 1024) {
-                showToast(`Recording stopped & saved: ${data.outputFileName}`, 'success', 5000);
                 loadHistory();
+                await deliverClipToLocalDevice(data.outputFilePath, data.outputFileName);
             } else {
                 showToast(data.errorMessage || 'Recording failed to save video data', 'error', 5000);
             }
@@ -932,10 +939,109 @@
         el.recTimerDisplay.textContent = formatDuration(elapsedSec);
     }
 
-    // ---------------- Destination Folder & System Defaults ---------------- //
+    // ---------------- Destination Folder & Local PC Folder Delivery ---------------- //
+
+    function getServerDestinationFolder() {
+        const typed = el.destFolderInput ? el.destFolderInput.value.trim() : '';
+        if (state.localDirHandle || typed.startsWith('Local PC:')) {
+            return state.serverDefaultFolder || '/app/CapturedVideos';
+        }
+        // If hosted remotely on Linux cloud and user typed a Windows C:\ path, redirect safely to server buffer
+        if (state.isRemoteHost && /^[A-Za-z]:[\\/]/.test(typed)) {
+            return state.serverDefaultFolder || '/app/CapturedVideos';
+        }
+        return typed || state.serverDefaultFolder;
+    }
+
+    async function pickLocalPcFolder() {
+        if (!('showDirectoryPicker' in window)) {
+            showToast('Direct folder selection requires Chrome/Edge on desktop. Cut videos will auto-download to your Downloads folder!', 'info', 6000);
+            return;
+        }
+        try {
+            const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            state.localDirHandle = dirHandle;
+            el.destFolderInput.value = `Local PC: ${dirHandle.name}`;
+            el.destFolderInput.readOnly = true;
+            if (el.folderSpaceBadge) el.folderSpaceBadge.textContent = 'PC Linked';
+            showToast(`Linked local PC folder: "${dirHandle.name}". Cuts will save straight to your computer!`, 'success', 5000);
+        } catch (err) {
+            if (err && err.name !== 'AbortError') {
+                showToast(`Could not open folder picker: ${err.message}`, 'error');
+            }
+        }
+    }
+
+    function triggerBrowserDownload(serverFilePath, fileName) {
+        const url = `/api/video/download?filePath=${encodeURIComponent(serverFilePath)}`;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName || 'cut_video.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
+    async function deliverClipToLocalDevice(serverFilePath, fileName) {
+        if (state.localDirHandle) {
+            try {
+                let perm = await state.localDirHandle.queryPermission({ mode: 'readwrite' });
+                if (perm !== 'granted') {
+                    perm = await state.localDirHandle.requestPermission({ mode: 'readwrite' });
+                }
+                if (perm === 'granted') {
+                    showToast(`Saving "${fileName}" directly to "${state.localDirHandle.name}"...`, 'info', 3000);
+                    const dlResp = await fetch(`/api/video/download?filePath=${encodeURIComponent(serverFilePath)}`);
+                    if (!dlResp.ok) throw new Error(`HTTP ${dlResp.status}`);
+
+                    const fileHandle = await state.localDirHandle.getFileHandle(fileName, { create: true });
+                    const writable = await fileHandle.createWritable();
+                    if (dlResp.body && dlResp.body.pipeTo) {
+                        await dlResp.body.pipeTo(writable);
+                    } else {
+                        const blob = await dlResp.blob();
+                        await writable.write(blob);
+                        await writable.close();
+                    }
+                    showToast(`Saved directly to PC folder "${state.localDirHandle.name}\\${fileName}"!`, 'success', 6000);
+                    return;
+                }
+            } catch (err) {
+                showToast(`Local folder write failed (${err.message}). Downloading via browser instead...`, 'warning', 5000);
+            }
+        }
+
+        if (state.isRemoteHost) {
+            triggerBrowserDownload(serverFilePath, fileName);
+            showToast(`Cut ready & downloading to your device: ${fileName}`, 'success', 5000);
+        } else {
+            showToast(`Video cut saved successfully: ${fileName}`, 'success', 5000);
+        }
+    }
 
     async function verifyDestinationFolder() {
-        const folder = el.destFolderInput.value.trim();
+        if (state.localDirHandle) {
+            try {
+                const perm = await state.localDirHandle.requestPermission({ mode: 'readwrite' });
+                if (perm === 'granted') {
+                    showToast(`Local PC folder "${state.localDirHandle.name}" is active and writable!`, 'success');
+                } else {
+                    showToast('Write permission to local PC folder was denied.', 'warning');
+                }
+            } catch (err) {
+                showToast(`Folder permission error: ${err.message}`, 'error');
+            }
+            return;
+        }
+
+        const typed = el.destFolderInput.value.trim();
+        if (state.isRemoteHost && /^[A-Za-z]:[\\/]/.test(typed)) {
+            showToast('Cloud server cannot access C:\\ paths directly. Click "Pick PC" to save to your computer folder!', 'warning', 6000);
+            el.destFolderInput.value = state.serverDefaultFolder || '/app/CapturedVideos';
+            return;
+        }
+
+        const folder = typed;
         try {
             const resp = await fetch('/api/folder/validate', {
                 method: 'POST',
@@ -945,14 +1051,18 @@
             const data = await resp.json();
             if (data.isValid) {
                 el.destFolderInput.value = data.resolvedPath;
-                el.folderStatusText.textContent = data.created ? 'Created & verified destination directory' : 'Valid & ready destination directory';
-                if (data.freeSpaceBytes > 0) {
+                if (el.folderStatusText) {
+                    el.folderStatusText.textContent = data.created ? 'Created & verified destination directory' : 'Valid & ready destination directory';
+                }
+                if (data.freeSpaceBytes > 0 && el.folderSpaceBadge) {
                     const freeGb = (data.freeSpaceBytes / (1024 * 1024 * 1024)).toFixed(1);
                     el.folderSpaceBadge.textContent = `${freeGb} GB Free`;
                 }
                 showToast('Destination folder verified', 'success');
             } else {
-                el.folderStatusText.textContent = data.errorMessage || 'Invalid folder';
+                if (el.folderStatusText) {
+                    el.folderStatusText.textContent = data.errorMessage || 'Invalid folder';
+                }
                 showToast(data.errorMessage || 'Invalid folder path', 'error');
             }
         } catch (err) {
@@ -961,6 +1071,14 @@
     }
 
     async function openDestinationFolder() {
+        if (state.localDirHandle) {
+            showToast(`Files are saving directly into your selected PC folder: "${state.localDirHandle.name}"`, 'info', 4000);
+            return;
+        }
+        if (state.isRemoteHost) {
+            showToast('Running on cloud host — use "Pick PC" to choose a local folder or click Download on any Saved Clip.', 'info', 5000);
+            return;
+        }
         const folder = el.destFolderInput.value.trim();
         try {
             const resp = await fetch('/api/video/open-folder', {
@@ -1367,6 +1485,9 @@
         el.btnFullscreen.addEventListener('click', toggleFullscreen);
 
         // Destination Folder Actions
+        if (el.btnPickLocalFolder) {
+            el.btnPickLocalFolder.addEventListener('click', pickLocalPcFolder);
+        }
         el.btnVerifyFolder.addEventListener('click', verifyDestinationFolder);
         el.btnOpenFolder.addEventListener('click', openDestinationFolder);
 
